@@ -1,20 +1,33 @@
 mod cpu;
 use cpu::Cpu;
+use std::{env, fs};
 
-fn main() -> Result<(), &'static str> {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let path = env::args_os()
+        .nth(1)
+        .ok_or("Usage: ember-v <program.bin?")?;
+    let bytes = fs::read(path)?;
+
+    if bytes.is_empty() || bytes.len() % 4 != 0 {
+        return Err("Expected a non empty file of 4-byte RV32I instructions".into());
+    }
+
+    let end_pc = u32::try_from(bytes.len())?;
+
+    let program: Vec<u32> = bytes
+        .chunks_exact(4)
+        .map(|chunk| u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]))
+        .collect();
+
     let mut cpu = Cpu::new();
-    let program = [
-        0x02a0_0093, // addi x1, x0, 42
-        0xfff0_8113, // addi x2, x1, -1
-        0x0020_81b3, // add  x3, x1, x2
-    ];
 
-    cpu.step(&program)?; // addi x1, x0, 42
+    loop {
+        if end_pc == cpu.pc {
+            break;
+        }
+        cpu.step(&program)?;
+        println!("x1 = {:?}, pc = {}", cpu.registers, cpu.pc);
+    }
 
-    assert_eq!(cpu.registers[1], 42);
-    assert_eq!(cpu.registers[0], 0);
-    assert_eq!(cpu.pc, 4);
-
-    println!("x1 = {}, pc = {}", cpu.registers[1], cpu.pc);
     Ok(())
 }
