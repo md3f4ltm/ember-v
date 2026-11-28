@@ -3,6 +3,8 @@ use cpu::Cpu;
 use std::{env, fs};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut ram = [0u8; 256];
+
     let path = env::args_os()
         .nth(1)
         .ok_or("Usage: ember-v <program.bin?")?;
@@ -25,7 +27,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if end_pc == cpu.pc {
             break;
         }
-        cpu.step(&program)?;
+        cpu.step(&program, &mut ram)?;
         println!("x1 = {:?}, pc = {}", cpu.registers, cpu.pc);
     }
 
